@@ -3144,7 +3144,7 @@ function sync(){
   var select=card.querySelector('select'),option=select.options[select.selectedIndex],link=card.querySelector('a'),price=option.dataset.price;
   Array.from(select.options).forEach(function(o){o.textContent=en?o.dataset.en:window.__t(o.dataset.ru);});
   var kz=+price.replace(/\D/g,''),m=parseInt(option.dataset.en,10),pc=window.PROMO_ON&&/^Тренировки \+ питание/.test(card.dataset.offerRu||'')?({3:10,6:15})[m]:0,out=card.querySelector('output'),ro=card.querySelector('.rub-out'),rt;
-  if(pc){var nk=Math.round(kz*(100-pc)/100),fm=function(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');};out.innerHTML='<span class="pr-tag">−'+pc+'%</span><s class="pr-old">'+price+'</s> '+fm(nk)+' ₸';price=fm(nk)+' ₸';var note=en?', '+pc+'% off':kk?', '+pc+'% жеңілдікпен':', со скидкой '+pc+'%';rt=window.rubFmt(Math.ceil(nk/5.65/100)*100);}
+  if(pc){var nk=Math.round(kz*(100-pc)/100),fm=function(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');};var tag=document.createElement('span'),was=document.createElement('s');tag.className='pr-tag';tag.textContent='−'+pc+'%';was.className='pr-old';was.textContent=price;out.replaceChildren(tag,was,' '+fm(nk)+' ₸');price=fm(nk)+' ₸';var note=en?', '+pc+'% off':kk?', '+pc+'% жеңілдікпен':', со скидкой '+pc+'%';rt=window.rubFmt(Math.ceil(nk/5.65/100)*100);}
   else{out.textContent=price;rt=window.rubTraining?window.rubTraining(kz):'';}
   if(ro)ro.textContent=rt;
   var msg=en?'Hello Inna! I am interested in '+card.dataset.offerEn+' for '+option.dataset.en+'. Total for the period: '+price+(rt?' ('+rt+')':'')+(typeof note!=='undefined'&&pc?note:'')+'.':

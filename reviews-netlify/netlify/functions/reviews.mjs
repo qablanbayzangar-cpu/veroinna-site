@@ -22,10 +22,15 @@ const MAX_PHOTOS = 3;
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 const REVIEWS_PER_HOUR = 5;
 const UPLOADS_PER_HOUR = 15;
-const LOGIN_FAILS_PER_15MIN = 10;
+const LOGIN_TRIES_PER_15MIN = 8;
+// Общие потолки на весь сервер: спасают, если атакуют сразу с многих адресов
+const LOGIN_TRIES_ALL_PER_HOUR = 60;
+const REVIEWS_ALL_PER_DAY = 100;
+const UPLOADS_ALL_PER_DAY = 300;
+const TRUST_DAYS = 60; // с адреса, где уже входили верным паролем, общий потолок входа не действует
 const SESSION_HOURS = 12;
 const TMP_PHOTO_HOURS = 24;
-const COOKIE = 'rv_admin';
+const COOKIE = '__Host-rv_admin';
 
 const reviewsStore = () => getStore({ name: 'reviews', consistency: 'strong' });
 const photosStore = () => getStore({ name: 'photos', consistency: 'strong' });
@@ -80,13 +85,14 @@ async function listApproved(request) {
 }
 
 async function upload(request, context) {
+  if (!fromSite(request)) return json({ error: 'forbidden' }, 403, request);
   const type = (request.headers.get('Content-Type') || '').split(';')[0].trim();
   if (!PHOTO_TYPES.includes(type)) return json({ error: 'bad_type' }, 415, request);
   const len = Number(request.headers.get('Content-Length') || 0);
   if (len > MAX_PHOTO_BYTES) return json({ error: 'too_large' }, 413, request);
 
   const ip = await ipHash(context);
-  if (!(await allowHit('upload', ip, 3600, UPLOADS_PER_HOUR))) return json({ error: 'rate_limited' }, 429, request);
+  if (!(await allowHit('upload', ip, 3600, UPLOADS_PER_HOUR)) || !(await allowHit('upload', 'all', 86400, UPLOADS_ALL_PER_DAY))) return json({ error: 'rate_limited' }, 429, request);
 
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (bytes.length === 0 || bytes.length > MAX_PHOTO_BYTES) return json({ error: 'too_large' }, 413, request);
@@ -98,6 +104,7 @@ async function upload(request, context) {
 }
 
 async function submit(request, context) {
+  if (!fromSite(request)) return json({ error: 'forbidden' }, 403, request);
   if (!(request.headers.get('Content-Type') || '').includes('application/json'))
     return json({ error: 'bad_type' }, 415, request);
   const raw = await request.text();
@@ -128,7 +135,7 @@ async function submit(request, context) {
     return json({ error: 'bad_photos' }, 400, request);
 
   const ip = await ipHash(context);
-  if (!(await allowHit('review', ip, 3600, REVIEWS_PER_HOUR))) return json({ error: 'rate_limited' }, 429, request);
+  if (!(await allowHit('review', ip, 3600, REVIEWS_PER_HOUR)) || !(await allowHit('review', 'all', 86400, REVIEWS_ALL_PER_DAY))) return json({ error: 'rate_limited' }, 429, request);
 
   // Переносим фото из временных в постоянные
   const photos = photosStore();
@@ -263,25 +270,27 @@ async function adminLogin(request, context) {
   if (!adminConfigured()) return html(page('Не настроено', '<p>Пароль не задан.</p>'), 503);
   if (!sameOrigin(request)) return new Response('Forbidden', { status: 403 });
   const ip = await ipHash(context);
-  if (!(await underLimit('login', ip, 900, LOGIN_FAILS_PER_15MIN))) return redirect('/api/reviews/admin?e=limit');
+  // Попытка засчитывается ДО проверки пароля, поэтому пачка одновременных запросов лимит не обходит
+  if (!(await allowHit('login', ip, 900, LOGIN_TRIES_PER_15MIN))) return redirect('/api/reviews/admin?e=limit');
+  const trusted = Number(await hitsStore().get(`trust/${ip}`)) > Date.now();
+  if (!trusted && !(await allowHit('login', 'all', 3600, LOGIN_TRIES_ALL_PER_HOUR))) return redirect('/api/reviews/admin?e=limit');
 
-  const form = await request.formData();
-  const password = String(form.get('password') || '');
-  if (!(await safeEqual(password, secrets().password))) {
-    await recordHit('login', ip, 900);
-    return redirect('/api/reviews/admin?e=wrong');
-  }
+  let password = '';
+  try { password = String((await request.formData()).get('password') || '').slice(0, 500); } catch { return new Response('Bad request', { status: 400 }); }
+  if (!(await safeEqual(password, secrets().password))) return redirect('/api/reviews/admin?e=wrong');
+  await hitsStore().set(`trust/${ip}`, String(Date.now() + TRUST_DAYS * 86400 * 1000));
+  await hitsStore().delete(`login/${ip}`);
   const exp = Math.floor(Date.now() / 1000) + SESSION_HOURS * 3600;
-  const token = `${exp}.${await hmac(secrets().session, `admin|${exp}`)}`;
+  const token = `${exp}.${await sign(exp)}`;
   return redirect('/api/reviews/admin', {
-    'Set-Cookie': `${COOKIE}=${token}; Path=/api/reviews; Max-Age=${SESSION_HOURS * 3600}; HttpOnly; Secure; SameSite=Strict`,
+    'Set-Cookie': `${COOKIE}=${token}; Path=/; Max-Age=${SESSION_HOURS * 3600}; HttpOnly; Secure; SameSite=Strict`,
   });
 }
 
 async function adminLogout(request) {
   if (!sameOrigin(request)) return new Response('Forbidden', { status: 403 });
   return redirect('/api/reviews/admin', {
-    'Set-Cookie': `${COOKIE}=; Path=/api/reviews; Max-Age=0; HttpOnly; Secure; SameSite=Strict`,
+    'Set-Cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`,
   });
 }
 
@@ -321,10 +330,16 @@ async function isAdmin(request) {
   if (!m) return false;
   const exp = Number(m[1]);
   if (!(exp > Date.now() / 1000)) return false;
-  return safeEqual(m[2], await hmac(secrets().session, `admin|${exp}`));
+  return safeEqual(m[2], await sign(exp));
+}
+// Пароль входит в подпись: сменили пароль в Netlify — все старые входы сразу перестали действовать
+async function sign(exp) {
+  return hmac(secrets().session, `admin|${exp}|${await sha256Hex(secrets().password)}`);
 }
 
 function sameOrigin(request) {
+  const site = request.headers.get('Sec-Fetch-Site'); // ставит сам браузер, подделать со страницы нельзя
+  if (site && site !== 'same-origin') return false;
   const origin = request.headers.get('Origin');
   if (!origin || origin === 'null') return true; // cookie всё равно SameSite=Strict
   return origin === new URL(request.url).origin;
@@ -332,31 +347,30 @@ function sameOrigin(request) {
 
 /* ---------- ограничение частоты ---------- */
 
-async function getHits(kind, ip) {
-  const v = await hitsStore().get(`${kind}/${ip}`, { type: 'json' });
-  return Array.isArray(v) ? v : [];
-}
-async function underLimit(kind, ip, windowSec, max) {
-  const since = Date.now() - windowSec * 1000;
-  return (await getHits(kind, ip)).filter((t) => t > since).length < max;
-}
-async function recordHit(kind, ip, windowSec) {
-  const since = Date.now() - windowSec * 1000;
-  const list = (await getHits(kind, ip)).filter((t) => t > since);
-  list.push(Date.now());
-  await hitsStore().setJSON(`${kind}/${ip}`, list.slice(-100));
-}
-async function allowHit(kind, ip, windowSec, max) {
-  if (!(await underLimit(kind, ip, windowSec, max))) return false;
-  await recordHit(kind, ip, windowSec);
-  return true;
+// Счётчик меняется по принципу «запиши, только если никто не успел изменить»:
+// одновременные запросы не могут проскочить сверх лимита.
+async function allowHit(kind, who, windowSec, max) {
+  const store = hitsStore();
+  const key = `${kind}/${who}`;
+  for (let i = 0; i < 6; i++) {
+    const cur = await store.getWithMetadata(key, { type: 'json' });
+    const since = Date.now() - windowSec * 1000;
+    const list = (cur && Array.isArray(cur.data) ? cur.data : []).filter((t) => t > since);
+    if (list.length >= max) return false;
+    list.push(Date.now());
+    const res = await store.setJSON(key, list, cur ? { onlyIfMatch: cur.etag } : { onlyIfNew: true });
+    if (res.modified) return true;
+    await new Promise((ok) => setTimeout(ok, 20 + Math.random() * 80));
+  }
+  return false; // слишком много одновременных запросов — отказываем
 }
 
 /* ---------- помощники ---------- */
 
 function clean(v, max, multiline = false) {
   if (typeof v !== 'string') return '';
-  let s = v.normalize('NFC').replace(/\r\n?/g, '\n');
+  let s = v.normalize('NFC').replace(/\r\n?/g, '\n')
+    .replace(/[\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, ''); // невидимые знаки, которыми подделывают текст
   s = multiline ? s.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '') : s.replace(/[\u0000-\u001F\u007F]/g, ' ');
   s = s.trim();
   return s.length > max ? '' : s;
@@ -401,6 +415,10 @@ function corsHeaders(request) {
   }
   return {};
 }
+// Отзывы и фото принимаем только со страниц сайта
+function fromSite(request) {
+  return 'Access-Control-Allow-Origin' in corsHeaders(request);
+}
 function preflight(request) {
   return new Response(null, {
     status: 204,
@@ -418,7 +436,10 @@ function json(obj, status, request, extra = {}) {
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', ...corsHeaders(request), ...extra },
   });
 }
-function html(body, status = 200) {
+const ADMIN_SCRIPT = `document.querySelectorAll('[data-confirm]').forEach(b=>b.closest('form').addEventListener('submit',e=>{if(!confirm('Удалить отзыв и фото навсегда? Это нельзя отменить.'))e.preventDefault();}));`;
+async function html(body, status = 200) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ADMIN_SCRIPT));
+  const scriptHash = btoa(String.fromCharCode(...new Uint8Array(digest)));
   return new Response(body, {
     status,
     headers: {
@@ -426,8 +447,12 @@ function html(body, status = 200) {
       'Cache-Control': 'no-store',
       'X-Robots-Tag': 'noindex, nofollow',
       'X-Frame-Options': 'DENY',
+      'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
-      'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Resource-Policy': 'same-origin',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+      'Content-Security-Policy': `default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'sha256-${scriptHash}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
     },
   });
 }
@@ -466,6 +491,6 @@ button.ok{background:var(--gold);color:#000}button.del{border-color:#a33;color:#
 .login label{display:grid;gap:6px}.login input{font:inherit;padding:10px;border-radius:10px;border:1px solid #444;background:#111;color:var(--ink)}
 .err{color:#f99}.empty{color:var(--soft)}
 </style></head><body>${body}
-<script>document.querySelectorAll('[data-confirm]').forEach(b=>b.closest('form').addEventListener('submit',e=>{if(!confirm('Удалить отзыв и фото навсегда? Это нельзя отменить.'))e.preventDefault();}));</script>
+<script>${ADMIN_SCRIPT}</script>
 </body></html>`;
 }

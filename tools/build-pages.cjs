@@ -97,9 +97,10 @@ function headScript(id) {
 // --- правила безопасности (CSP): браузер выполнит только скрипты, чьи отпечатки перечислены здесь
 function csp(html) {
   const hashes = [...html.matchAll(/<script(?![^>]*(?:\ssrc=|ld\+json))[^>]*>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${sha(m[1])}'`);
-  return ["default-src 'self'", `script-src 'self' ${[...new Set(hashes)].join(' ')}`, "style-src 'self' 'unsafe-inline'",
+  return ["default-src 'none'", `script-src ${[...new Set(hashes)].join(' ')}`, "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://veroinna-reviews.netlify.app", "connect-src 'self' https://veroinna-reviews.netlify.app",
-    "font-src 'self'", "media-src 'self'", "frame-src 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"].join('; ');
+    "font-src 'self'", "media-src 'self'", "frame-src 'none'", "object-src 'none'", "base-uri 'none'", "form-action 'self'",
+    "worker-src 'none'", "manifest-src 'none'", "require-trusted-types-for 'script'", "trusted-types 'none'"].join('; ');
 }
 
 const NOTE = '<!-- Страница собрана автоматически: node tools/build-pages.cjs. Правки вносить в src/site.html -->';
