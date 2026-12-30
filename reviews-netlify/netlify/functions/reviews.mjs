@@ -403,8 +403,16 @@ async function safeEqual(a, b) {
   for (let i = 0; i < x.length; i++) diff |= x.charCodeAt(i) ^ y.charCodeAt(i);
   return diff === 0;
 }
+// У адресов нового вида (IPv6) одному человеку выдают целую сеть /64 и он может менять адрес без конца,
+// поэтому считаем всю сеть одним посетителем.
+function ipGroup(ip) {
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [head, tail] = ip.split('::').map((x) => (x ? x.split(':') : []));
+  const full = tail ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail] : head;
+  return full.slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(':') + '::/64';
+}
 async function ipHash(context) {
-  return (await sha256Hex(`${context.ip || 'local'}|${secrets().session || 'veroinna'}`)).slice(0, 32);
+  return (await sha256Hex(`${ipGroup(context.ip || 'local')}|${secrets().session || 'veroinna'}`)).slice(0, 32);
 }
 
 function corsHeaders(request) {
