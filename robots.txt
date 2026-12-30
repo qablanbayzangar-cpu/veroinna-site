@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /src/
+Disallow: /tools/
+Disallow: /reviews-netlify/
+
+Sitemap: https://veroinna.com/sitemap.xml

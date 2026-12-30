@@ -1,2 +1,9 @@
 # Local Netlify folder
 .netlify
+node_modules/
+.DS_Store
+# старый сервер отзывов (Cloudflare), заменён на reviews-netlify
+reviews-worker/
+# исходные видео и документы лежат только на компьютере, на сайт не выкладываются
+/*.mp4
+/*.pdf
