@@ -1,0 +1,7 @@
+# Сервер отзывов VEROINNA на Netlify (бесплатный тариф).
+# Паролей здесь НЕТ: ADMIN_PASSWORD и SESSION_SECRET хранятся в переменных окружения Netlify.
+[build]
+  publish = "public"
+
+[functions]
+  directory = "netlify/functions"
