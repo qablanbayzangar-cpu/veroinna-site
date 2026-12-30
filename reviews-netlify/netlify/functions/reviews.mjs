@@ -226,7 +226,7 @@ async function adminPage(request, url) {
       </form>`));
   }
 
-  try { await cleanupTmpPhotos(); } catch (e) { console.error('cleanup', e); }
+  try { await cleanupTmpPhotos(); await cleanupHits(); } catch (e) { console.error('cleanup', e); }
 
   const status = ['pending', 'approved', 'rejected'].includes(url.searchParams.get('s')) ? url.searchParams.get('s') : 'pending';
   const all = await allReviews();
@@ -279,7 +279,7 @@ async function adminLogin(request, context) {
   try { password = String((await request.formData()).get('password') || '').slice(0, 500); } catch { return new Response('Bad request', { status: 400 }); }
   if (!(await safeEqual(password, secrets().password))) return redirect('/api/reviews/admin?e=wrong');
   await hitsStore().set(`trust/${ip}`, String(Date.now() + TRUST_DAYS * 86400 * 1000));
-  await hitsStore().delete(`login/${ip}`);
+  await clearHits('login', ip, 900);
   const exp = Math.floor(Date.now() / 1000) + SESSION_HOURS * 3600;
   const token = `${exp}.${await sign(exp)}`;
   return redirect('/api/reviews/admin', {
@@ -347,22 +347,34 @@ function sameOrigin(request) {
 
 /* ---------- ограничение частоты ---------- */
 
-// Счётчик меняется по принципу «запиши, только если никто не успел изменить»:
-// одновременные запросы не могут проскочить сверх лимита.
+// Каждая попытка занимает своё «место» — отдельную запись, которую можно создать только один раз.
+// Мест ровно столько, сколько разрешено, поэтому одновременные запросы лишнего не займут.
+// Ключ: h/<что>/<кто>/<когда окно закончится>/<номер места>
+function hitPrefix(kind, who, windowSec) {
+  const w = windowSec * 1000;
+  return `h/${kind}/${who}/${(Math.floor(Date.now() / w) + 1) * w}/`;
+}
 async function allowHit(kind, who, windowSec, max) {
   const store = hitsStore();
-  const key = `${kind}/${who}`;
-  for (let i = 0; i < 6; i++) {
-    const cur = await store.getWithMetadata(key, { type: 'json' });
-    const since = Date.now() - windowSec * 1000;
-    const list = (cur && Array.isArray(cur.data) ? cur.data : []).filter((t) => t > since);
-    if (list.length >= max) return false;
-    list.push(Date.now());
-    const res = await store.setJSON(key, list, cur ? { onlyIfMatch: cur.etag } : { onlyIfNew: true });
-    if (res.modified) return true;
-    await new Promise((ok) => setTimeout(ok, 20 + Math.random() * 80));
+  const prefix = hitPrefix(kind, who, windowSec);
+  const taken = (await store.list({ prefix })).blobs.length;
+  for (let tries = 0; taken < max && tries < Math.min(max, 40); tries++) {
+    // Мест мало — перебираем подряд, много — после первой неудачи берём случайное
+    const slot = max <= 40 || tries === 0 ? (taken + tries) % max : Math.floor(Math.random() * max);
+    if ((await store.set(prefix + slot, '1', { onlyIfNew: true })).modified) return true;
   }
-  return false; // слишком много одновременных запросов — отказываем
+  console.warn('limit', kind, who === 'all' ? 'all' : 'ip', `taken=${taken}/${max}`);
+  return false;
+}
+async function clearHits(kind, who, windowSec) {
+  const { blobs } = await hitsStore().list({ prefix: hitPrefix(kind, who, windowSec) });
+  await Promise.all(blobs.map((b) => hitsStore().delete(b.key)));
+}
+async function cleanupHits() {
+  const store = hitsStore();
+  const { blobs } = await store.list();
+  const old = blobs.filter(({ key }) => (key.startsWith('h/') ? Number(key.split('/')[3]) < Date.now() : !key.startsWith('trust/')));
+  await Promise.all(old.slice(0, 200).map((b) => store.delete(b.key)));
 }
 
 /* ---------- помощники ---------- */
