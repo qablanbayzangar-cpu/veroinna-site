@@ -1,11 +1,12 @@
 // Сервер отзывов VEROINNA — Netlify Function + Netlify Blobs.
-// Пароль и ключ сессии — только в переменных окружения Netlify (ADMIN_PASSWORD, SESSION_SECRET).
+// Пароль, ключ сессии и ключ бота — только в переменных окружения Netlify
+// (ADMIN_PASSWORD, SESSION_SECRET, TELEGRAM_BOT_TOKEN).
 //
 //   GET  /api/reviews                 — одобренные отзывы для сайта
 //   POST /api/reviews/upload          — загрузка одного фото (сырые байты), ответ {id}
 //   POST /api/reviews                 — новый отзыв (статус «на проверке»), фото по id
 //   GET  /api/reviews/photo/<id>      — фото (неодобренные — только для админа)
-//   GET  /api/reviews/admin           — страница модерации (пароль)
+//   GET  /api/reviews/admin           — страница модерации (пароль), там же подключают уведомления в Telegram
 
 import { getStore } from '@netlify/blobs';
 
@@ -31,10 +32,13 @@ const TRUST_DAYS = 60; // с адреса, где уже входили верн
 const SESSION_HOURS = 12;
 const TMP_PHOTO_HOURS = 24;
 const COOKIE = '__Host-rv_admin';
+const TG_CODE_MINUTES = 30; // столько (и ещё столько же) действует ссылка подключения к боту
+const TG_MAX_CHATS = 10;
 
 const reviewsStore = () => getStore({ name: 'reviews', consistency: 'strong' });
 const photosStore = () => getStore({ name: 'photos', consistency: 'strong' });
 const hitsStore = () => getStore({ name: 'hits', consistency: 'strong' });
+const settingsStore = () => getStore({ name: 'settings', consistency: 'strong' });
 
 export const config = { path: ['/api/reviews', '/api/reviews/*'] };
 
@@ -68,6 +72,7 @@ async function route(request, context) {
   if (path === '/api/reviews/admin/login' && m === 'POST') return adminLogin(request, context);
   if (path === '/api/reviews/admin/logout' && m === 'POST') return adminLogout(request);
   if (path === '/api/reviews/admin/action' && m === 'POST') return adminAction(request);
+  if (path === '/api/reviews/admin/telegram' && m === 'POST') return adminTelegram(request);
 
   return json({ error: 'not_found' }, 404, request);
 }
@@ -147,10 +152,14 @@ async function submit(request, context) {
   }
 
   const id = randomHex(16);
-  await reviewsStore().setJSON(`r/${id}`, {
+  const review = {
     id, name, city, direction, rating, text, photos: ids,
     status: 'pending', created_at: new Date().toISOString(), published_at: null,
-  });
+  };
+  await reviewsStore().setJSON(`r/${id}`, review);
+  // Отзыв уже сохранён: если Telegram не ответит, клиент этого не заметит и отзыв не потеряется
+  const job = notifyNewReview(review, new URL(request.url).origin).catch((e) => console.error('notify', e.message));
+  if (typeof context.waitUntil === 'function') context.waitUntil(job); else await job;
   return json({ status: 'pending' }, 201, request);
 }
 
@@ -263,7 +272,7 @@ async function adminPage(request, url) {
   return html(page('Модерация отзывов', `
     <header><h1>Модерация отзывов</h1>
       <form method="post" action="/api/reviews/admin/logout"><button>Выйти</button></form></header>
-    <nav>${tabs}</nav>${cards}`));
+    <nav>${tabs}</nav>${cards}${await telegramBlock(url.searchParams.get('t'))}`));
 }
 
 async function adminLogin(request, context) {
@@ -343,6 +352,124 @@ function sameOrigin(request) {
   const origin = request.headers.get('Origin');
   if (!origin || origin === 'null') return true; // cookie всё равно SameSite=Strict
   return origin === new URL(request.url).origin;
+}
+
+/* ---------- уведомления в Telegram ---------- */
+
+// Подключиться может только тот, кто вошёл в админку: бот принимает лишь ссылку с кодом со страницы модерации.
+function tgToken() {
+  const t = (Netlify.env.get('TELEGRAM_BOT_TOKEN') || '').trim();
+  return /^\d{5,}:[\w-]{30,}$/.test(t) ? t : '';
+}
+async function tg(method, body = {}) {
+  let data = null;
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${tgToken()}/${method}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(6000),
+    });
+    data = await res.json();
+  } catch { /* в тексте сетевой ошибки может оказаться адрес с ключом бота, поэтому его не пишем в журнал */ }
+  if (!data || !data.ok) throw new Error(`telegram ${method}: ${data ? `${data.error_code} ${data.description}` : 'нет ответа'}`);
+  return data.result;
+}
+async function tgSettings() {
+  const d = await settingsStore().get('telegram', { type: 'json' });
+  return { chats: d && Array.isArray(d.chats) ? d.chats : [], bot: (d && d.bot) || null };
+}
+async function tgBotName(st) {
+  const key = (await sha256Hex(tgToken())).slice(0, 16);
+  if (st.bot && st.bot.key === key) return st.bot.name;
+  const name = (await tg('getMe')).username;
+  // Сменили бота — прежние подключения к новому не относятся
+  await settingsStore().setJSON('telegram', { chats: st.bot ? [] : st.chats, bot: { key, name } });
+  if (st.bot) st.chats = [];
+  return name;
+}
+async function tgCode(back = 0) {
+  const slot = Math.floor(Date.now() / (TG_CODE_MINUTES * 60_000)) - back;
+  return (await hmac(secrets().session, `tg|${slot}|${await sha256Hex(secrets().password)}`)).slice(0, 32);
+}
+
+async function notifyNewReview(r, origin) {
+  if (!tgToken()) return;
+  const { chats } = await tgSettings();
+  const short = r.text.length > 700 ? `${r.text.slice(0, 700)}…` : r.text;
+  const text = [
+    'Новый отзыв на veroinna.com', '',
+    `${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}  ${DIRECTIONS[r.direction]}`,
+    [r.name, r.city].filter(Boolean).join(', '), '', short,
+    ...(r.photos.length ? ['', `Фото: ${r.photos.length}`] : []),
+    '', 'На сайте его пока не видно. Откройте страницу, чтобы одобрить или отклонить.',
+  ].join('\n');
+  await Promise.all(chats.map((c) => tg('sendMessage', {
+    chat_id: c.id, text, link_preview_options: { is_disabled: true },
+    reply_markup: { inline_keyboard: [[{ text: 'Открыть отзывы', url: `${origin}/api/reviews/admin` }]] },
+  }).catch((e) => console.error('notify', e.message))));
+}
+
+async function telegramBlock(result) {
+  const wrap = (body) => `<section class="tg"><h2>Уведомления в Telegram</h2>${body}</section>`;
+  if (!tgToken()) return wrap('<p class="meta">Пока не настроены.</p>');
+  const st = await tgSettings();
+  let bot;
+  try { bot = await tgBotName(st); } catch (e) {
+    console.error('telegram', e.message);
+    return wrap('<p class="err">Бот не отвечает. Проверьте ключ TELEGRAM_BOT_TOKEN в Netlify.</p>');
+  }
+  const form = (action, label, extra = '') => `<form method="post" action="/api/reviews/admin/telegram"><input type="hidden" name="action" value="${action}">${extra}<button>${label}</button></form>`;
+  const msg = { ok: 'Готово, уведомления подключены.', none: 'Подключение пока не видно. Откройте бота по кнопке, нажмите в нём «Запустить» (Start) и проверьте ещё раз.', sent: 'Проверочное сообщение отправлено.', off: 'Уведомления отключены.', err: 'Telegram не ответил. Попробуйте ещё раз через минуту.' }[result];
+  const list = st.chats.map((c) => `<li>${esc(c.name)} ${form('off', 'Отключить', `<input type="hidden" name="chat" value="${esc(c.id)}">`)}</li>`).join('');
+  return wrap(`${msg ? `<p class="${result === 'none' || result === 'err' ? 'err' : 'good'}">${msg}</p>` : ''}
+    ${list ? `<p class="meta">О каждом новом отзыве получают сообщение:</p><ul>${list}</ul>` : '<p class="meta">Пока никто не подключён.</p>'}
+    <p class="meta">Чтобы подключить телефон: 1. Откройте бота и нажмите «Запустить». 2. Вернитесь сюда и нажмите «Проверить подключение».</p>
+    <div class="actions"><a class="btn" href="https://t.me/${encodeURIComponent(bot)}?start=${await tgCode()}" target="_blank" rel="noopener noreferrer">1. Открыть бота</a>
+    ${form('check', '2. Проверить подключение')}${list ? form('test', 'Отправить проверочное') : ''}</div>`);
+}
+
+async function adminTelegram(request) {
+  if (!sameOrigin(request) || !(await isAdmin(request))) return new Response('Forbidden', { status: 403 });
+  if (!tgToken()) return redirect('/api/reviews/admin');
+  const form = await request.formData();
+  const action = String(form.get('action') || '');
+  const st = await tgSettings();
+  const back = (t) => redirect(`/api/reviews/admin?t=${t}`);
+  try {
+    if (action === 'check') {
+      const codes = [await tgCode(), await tgCode(1)];
+      const found = new Map();
+      let offset;
+      for (let i = 0; i < 5; i++) {
+        const updates = await tg('getUpdates', { allowed_updates: ['message'], limit: 100, ...(offset ? { offset } : {}) });
+        for (const u of updates) {
+          offset = u.update_id + 1;
+          const m = u.message;
+          if (!m || !m.chat || m.chat.type !== 'private' || typeof m.text !== 'string') continue;
+          const code = (m.text.match(/^\/start ([a-f0-9]{32})$/) || [])[1];
+          if (code && codes.includes(code))
+            found.set(m.chat.id, clean([m.chat.first_name, m.chat.last_name].filter(Boolean).join(' ').slice(0, 60), 60) || 'Без имени');
+        }
+        if (updates.length < 100) break;
+      }
+      const fresh = [...found].filter(([id]) => !st.chats.some((c) => c.id === id)).slice(0, Math.max(0, TG_MAX_CHATS - st.chats.length));
+      if (fresh.length) {
+        await settingsStore().setJSON('telegram', { ...st, chats: [...st.chats, ...fresh.map(([id, name]) => ({ id, name }))] });
+        for (const [id] of fresh) await tg('sendMessage', { chat_id: id, text: 'Готово! Сюда будут приходить новые отзывы с veroinna.com.' }).catch((e) => console.error('telegram', e.message));
+      }
+      return back(found.size ? 'ok' : 'none');
+    }
+    if (action === 'test') {
+      for (const c of st.chats) await tg('sendMessage', { chat_id: c.id, text: 'Проверка: уведомления об отзывах с veroinna.com работают.' });
+      return back('sent');
+    }
+    if (action === 'off') {
+      await settingsStore().setJSON('telegram', { ...st, chats: st.chats.filter((c) => String(c.id) !== String(form.get('chat'))) });
+      return back('off');
+    }
+  } catch (e) {
+    console.error('telegram', e.message);
+    return back('err');
+  }
+  return new Response('Bad request', { status: 400 });
 }
 
 /* ---------- ограничение частоты ---------- */
@@ -509,7 +636,9 @@ button{font:inherit;cursor:pointer;border-radius:10px;padding:8px 16px;border:1p
 button.ok{background:var(--gold);color:#000}button.del{border-color:#a33;color:#f99}
 .login{max-width:340px;margin:12vh auto;display:grid;gap:14px}
 .login label{display:grid;gap:6px}.login input{font:inherit;padding:10px;border-radius:10px;border:1px solid #444;background:#111;color:var(--ink)}
-.err{color:#f99}.empty{color:var(--soft)}
+.err{color:#f99}.good{color:#9fd8a0}.empty{color:var(--soft)}
+.tg{border-top:1px solid #3a3226;margin-top:28px;padding-top:18px}.tg ul{list-style:none;padding:0}.tg li{display:flex;align-items:center;gap:12px;margin:8px 0}
+a.btn{color:#000;background:var(--gold);border-radius:10px;padding:8px 16px;text-decoration:none}
 </style></head><body>${body}
 <script>${ADMIN_SCRIPT}</script>
 </body></html>`;
