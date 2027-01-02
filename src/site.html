@@ -1833,38 +1833,25 @@ html.promo-over #goddess .gd-ptable .pr-promo{display:none!important}
 .prep-rev-v{margin-top:28px}
 </style>
 <style id="ny-vibe">
-/* новогоднее настроение на «Книге рецептов» (23.12): фото из PDF Инны и кадр огоньков из её новогоднего видео */
+/* «Книга рецептов»: карточка «Меню от Инны»; гирлянда и −70% видны до 14 января 2027 включительно */
 #menu .ny-garland{position:absolute;left:0;right:0;top:0;height:120px;z-index:3;pointer-events:none;background:url(assets/ny-garland.svg) 50% 0/360px 120px repeat-x;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
 #menu .ny-garland i{position:absolute;inset:0;background:url(assets/ny-garland-a.svg) 50% 0/360px 120px repeat-x;animation:nyTw 3.4s ease-in-out infinite alternate}
 #menu .ny-garland i+i{background-image:url(assets/ny-garland-b.svg);animation-delay:-3.4s}
 @keyframes nyTw{from{opacity:.35}to{opacity:1}}
-#menu .ny-snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-#menu .ny-top{position:relative;padding-top:clamp(128px,11vw,150px)}
-#menu .ny-pick{position:relative;overflow:hidden}
-#menu .ny-pick>.wrap{position:relative;z-index:2}
-#menu .ny-lights{position:absolute;inset:0 0 auto;height:min(100%,680px);background:linear-gradient(180deg,rgba(8,9,5,.42),rgba(8,9,5,.3) 45%,rgba(8,9,5,.6)),url(assets/ny-lights.jpg) 50% 0/cover;-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
-#menu .ny-pick h2{text-shadow:0 2px 18px rgba(0,0,0,.75)}
-#menu .ny-sec{padding-top:0;background:linear-gradient(180deg,#0e1a12,#0a110c 60%,var(--black))}
-#menu .ny-scene{position:relative;overflow:hidden}
-#menu .ny-photo img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:62% 58%}
-#menu .ny-photo{-webkit-mask-image:linear-gradient(#000 66%,transparent 99%);mask-image:linear-gradient(#000 66%,transparent 99%)}
-#menu .ny-copy{position:relative;z-index:2;margin-top:-26px}
-#menu .ny-scene .ny-garland{filter:brightness(.78) saturate(.85) drop-shadow(0 8px 10px rgba(0,0,0,.45))}
-#menu .ny-sec .mn-ny-gal{grid-template-columns:minmax(0,1fr)}
-#menu .ny-sec .mn-pricecard{border-color:rgba(217,168,60,.6);background:linear-gradient(160deg,#16261b,#0c130e 72%)}
-@media(min-width:900px){
-#menu .ny-scene{min-height:min(760px,56vw);display:flex;align-items:center}
-#menu .ny-photo{position:absolute;inset:0 0 0 auto;width:56%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 34%),linear-gradient(#000 78%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 34%),linear-gradient(#000 78%,transparent);mask-composite:intersect}
-#menu .ny-photo img{height:100%;aspect-ratio:auto;object-position:60% 52%}
-#menu .ny-copy{width:100%;margin-top:0;padding-top:120px;padding-bottom:40px}
-#menu .ny-copy>div{max-width:min(520px,44%)}
-#menu .ny-sec .mn-ny-hero{height:auto;aspect-ratio:1536/336}
-#menu .ny-sec .mn-ny-grid{grid-template-columns:repeat(8,minmax(0,1fr))}
-#menu .ny-sec .mn-ny-grid img{aspect-ratio:1}
-}
-@media(max-width:899px){#menu .ny-scene .ny-snow{-webkit-mask-image:linear-gradient(#000 48%,transparent 62%);mask-image:linear-gradient(#000 48%,transparent 62%)}}
-@media(min-width:900px){#menu .ny-scene .ny-snow{-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.3) 36%,#000 52%);mask-image:linear-gradient(90deg,rgba(0,0,0,.3) 36%,#000 52%)}}
 @media(prefers-reduced-motion:reduce){#menu .ny-garland i{animation:none;opacity:.85}}
+#menu .ny-top{position:relative}
+html:not(.book-promo-over) #menu .ny-top{padding-top:clamp(128px,11vw,150px)}
+html:not(.book-promo-over) #menu .bk-base{display:none}
+html.book-promo-over #menu .bk-promo{display:none!important}
+#menu .bk-split{margin-top:0;align-items:center;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+#menu .bk-cover img{display:block;width:min(100%,380px);height:auto;margin:0 auto;border:1px solid rgba(217,168,60,.4)}
+#menu .bk-split .mn-pricecard{position:static}
+#menu .bk-split .mn-tag{padding-top:13px}
+#menu .bk-split,#menu #mn-buy{scroll-margin-top:96px}
+#menu .bk-name{font-size:clamp(30px,4vw,48px);line-height:1.1;margin:20px 0 0}
+#menu .bk-about{color:var(--paper-soft);line-height:1.6;margin:12px 0 0}
+#menu .bk-row-badge{align-self:center;font-size:15px;padding:5px 9px}
+@media(max-width:899px){#menu .bk-split{grid-template-columns:minmax(0,1fr)}#menu .bk-cover img{width:min(72%,300px)}}
 </style>
 <style id="kk-fonts">
 /* В Manrope и Playfair Display нет букв Ә Ғ Қ Ң Ө Ү Һ, поэтому для казахского подключены Onest и Playfair */
@@ -2494,7 +2481,7 @@ html.lang-wait body{visibility:hidden}
 </div>
 <div class="page" id="menu">
 <section class="mn-hero ny-top">
-<div class="ny-garland" aria-hidden="true"><i></i><i></i></div>
+<div class="ny-garland bk-promo" aria-hidden="true"><i></i><i></i></div>
 <div class="wrap mn-hero-in">
 <div class="mn-hero-head">
 <hr class="gold-rule"/>
@@ -2502,7 +2489,7 @@ html.lang-wait body{visibility:hidden}
 <h1>Инна <span class="mn-gold">Синделеева</span></h1>
 <p class="mn-role">Нутрициолог, дипломированный специалист в области физической культуры, психолог, многократная чемпионка по бодибилдингу, тренер по позированию.</p>
 </div>
-<div class="mn-hero-photo"><img alt="Инна Синделеева на кухне" data-src="assets/img-133.jpg" width="1200" height="1800" decoding="async"/><span class="mn-badge mn-hero-badge">−70%</span></div>
+<div class="mn-hero-photo"><img alt="Инна Синделеева на кухне" data-src="assets/img-133.jpg" width="1200" height="1800" decoding="async"/><span class="mn-badge mn-hero-badge bk-promo">−70%</span></div>
 <div class="mn-hero-text">
 <p>С 2016 по 2026 год я собирала и создавала рецепты. За годы спортивных подготовок, набора мышечной массы, сушки и поддержания формы я убедилась: питание может быть невероятно вкусным, без жёстких ограничений и постоянной борьбы с желанием съесть что-нибудь вкусненькое.</p>
 <p>Основатель авторского проекта «Я Богиня», руководитель спортивного клуба «Олимпия» и основатель кафе здорового питания VERONI.</p>
@@ -2513,55 +2500,25 @@ html.lang-wait body{visibility:hidden}
 </div>
 </section>
 
-<section class="mn-sec mn-pick ny-pick" id="mn-pick">
-<div class="ny-lights" aria-hidden="true"></div><canvas class="ny-snow" aria-hidden="true"></canvas>
+<section class="mn-sec mn-pick" id="mn-pick">
 <div class="wrap">
-<h2>Новогодние цены</h2>
-<div class="mn-combo">
-<a class="mn-cc" href="#mn-ny"><span class="mn-cc-img"><img src="assets/ny-cones.jpg" width="618" height="618" style="object-position:50% 52%" alt="" loading="lazy" decoding="async"/></span><span class="mn-cc-tag">−70%</span><b>Новогоднее меню</b><span class="mn-cc-sub">50 рецептов</span><span class="mn-cc-price">3 300 ₸<span class="mn-rub" data-kzt="3300"></span></span><del>11 000 ₸<span class="mn-rub" data-kzt="11000"></span></del><span class="mn-cc-more">Подробнее ↓</span></a>
-<span class="mn-op" aria-hidden="true">+</span>
-<a class="mn-cc" href="#mn-book"><span class="mn-cc-img"><img src="assets/book-dish-1.jpg" width="960" height="1280" alt="" loading="lazy" decoding="async" style="object-position:45% 50%"/></span><span class="mn-cc-tag">Подарок</span><b>«Меню от Инны»</b><span class="mn-cc-sub">234 страницы</span><span class="mn-cc-price mn-cc-free">Бесплатно</span><span class="mn-cc-more">Подробнее ↓</span></a>
-<span class="mn-op mn-op-eq" aria-hidden="true">=</span>
-<a class="mn-cc mn-cc-duo" href="#mn-buy"><span class="mn-cc-img"><img src="assets/duo-card.jpg" width="1400" height="933" alt="" loading="lazy" decoding="async" style="object-position:50% 42%"/></span><span class="mn-cc-tag">−70%</span><b>Два авторских сборника</b><span class="mn-cc-sub">Новогоднее меню + подарок</span><span class="mn-cc-price">3 300 ₸<span class="mn-rub" data-kzt="3300"></span></span><del>11 000 ₸<span class="mn-rub" data-kzt="11000"></span></del><span class="mn-cc-more">Купить ↓</span></a>
-</div>
-</div>
-</section>
-
-<section class="mn-sec ny-sec" id="mn-ny">
-<div class="ny-scene">
-<div class="ny-photo"><img src="assets/ny-tree.jpg" width="1024" height="1536" alt="Украшение новогодней ёлки" loading="lazy" decoding="async"/></div>
-<canvas class="ny-snow" aria-hidden="true"></canvas>
-<div class="ny-garland" aria-hidden="true"><i></i><i></i></div>
-<div class="wrap ny-copy"><div>
-<p class="mn-kicker">01 / Зимняя коллекция 2027</p>
-<h2>Новогоднее меню</h2>
-<p class="mn-sub mn-sub-big">50 рецептов для семейного стола</p>
-<p class="lead">Соберите весь новогодний стол из одной книги. Выбирайте то, что любят у вас дома: от праздничных закусок до тортов.</p>
-</div></div>
-</div>
-<div class="wrap">
-<div class="mn-ny-gal reveal"><img class="mn-ny-hero" src="assets/ny-feast.jpg" width="1536" height="336" alt="Праздничный стол из сборника «Новогоднее меню»" loading="lazy" decoding="async"/><div class="mn-ny-grid"><img src="assets/ny-dish-1.jpg" width="356" height="300" alt="Блюдо из сборника «Новогоднее меню»" loading="lazy" decoding="async"/><img src="assets/ny-dish-2.jpg" width="356" height="300" alt="Блюдо из сборника «Новогоднее меню»" loading="lazy" decoding="async"/><img src="assets/ny-dish-3.jpg" width="356" height="300" alt="Блюдо из сборника «Новогоднее меню»" loading="lazy" decoding="async"/><img src="assets/ny-dish-4.jpg" width="356" height="300" alt="Блюдо из сборника «Новогоднее меню»" loading="lazy" decoding="async"/><img src="assets/ny-dish-5.jpg" width="356" height="300" alt="Блюдо из сборника «Новогоднее меню»" loading="lazy" decoding="async"/><img src="assets/ny-dish-6.jpg" width="356" height="300" alt="Блюдо из сборника «Новогоднее меню»" loading="lazy" decoding="async"/><img src="assets/ny-dish-7.jpg" width="356" height="300" alt="Блюдо из сборника «Новогоднее меню»" loading="lazy" decoding="async"/><img src="assets/ny-dish-8.jpg" width="356" height="300" alt="Блюдо из сборника «Новогоднее меню»" loading="lazy" decoding="async"/></div></div>
-<div class="mn-split">
-<div class="mn-list mn-list-col">
-<div class="mn-item"><span class="mn-num">01</span><b>50 пошаговых рецептов</b><p>Граммовки и расчёт КБЖУ на 100 г.</p></div>
-<div class="mn-item"><span class="mn-num">02</span><b>Мои рекомендации к празднику</b><p>Что приготовить заранее и как 1 января вернуться к привычному питанию без разгрузок.</p></div>
-</div>
+<div class="mn-split bk-split" id="mn-ny">
+<div class="bk-cover"><img src="assets/menu-inna-cover.jpg" width="640" height="1136" alt="Обложка сборника «Меню от Инны»" loading="lazy" decoding="async"/></div>
 <aside class="mn-card mn-pricecard" id="mn-buy">
-<span class="mn-pc-img"><img src="assets/ny-cones.jpg" width="618" height="618" alt="" loading="lazy" decoding="async" style="object-position:50% 52%"/></span>
-<div class="mn-card-top"><span class="mn-tag">Новогодняя цена</span><span class="mn-badge">−70%</span></div>
-<div class="mn-price"><del>11 000 ₸<span class="mn-rub" data-kzt="11000"></span></del><strong>3 300 ₸<span class="mn-rub" data-kzt="3300"></span></strong></div>
+<div class="mn-card-top"><span class="mn-tag"><span class="bk-promo">До 14 января</span><span class="bk-base">Книга рецептов</span></span><span class="mn-badge bk-promo">−70%</span></div>
+<h2 class="bk-name">«Меню от Инны»</h2>
+<p class="bk-about">234 страницы рецептов и личные рекомендации по питанию.</p>
+<div class="mn-price"><del class="bk-promo">11 000 ₸<span class="mn-rub" data-kzt="11000"></span></del><strong><span class="bk-promo">3 300 ₸<span class="mn-rub" data-kzt="3300"></span></span><span class="bk-base">11 000 ₸<span class="mn-rub" data-kzt="11000"></span></span></strong></div>
 <p class="mn-format">PDF-сборник для телефона</p>
-<div class="ny-gift"><img src="assets/menu-inna-cover.jpg" width="640" height="1136" alt="Обложка сборника «Меню от Инны»" loading="lazy" decoding="async"/><div><span class="ny-gift-tag">Подарок к покупке</span><b>«Меню от Инны»</b><p>234 страницы рецептов и личные рекомендации по питанию. Бесплатно при покупке новогоднего меню.</p></div></div>
-<div class="mn-actions"><a class="mn-btn mn-wa" data-direct="1" data-item="ny" href="https://wa.me/77473649227" rel="noopener" target="_blank">Купить в WhatsApp</a><a class="mn-btn mn-tg" data-item="ny" href="https://t.me/Veroinna" rel="noopener" target="_blank">Купить в Telegram</a></div>
+<div class="mn-actions"><a class="mn-btn mn-wa" data-direct="1" data-item="book" href="https://wa.me/77473649227" rel="noopener" target="_blank">Купить в WhatsApp</a><a class="mn-btn mn-tg" data-item="book" href="https://t.me/Veroinna" rel="noopener" target="_blank">Купить в Telegram</a></div>
 </aside>
 </div>
-<!-- «Загляните внутрь»: обложка, пример рецепта, рекомендации. Вставить карусель, когда Инна пришлёт картинки -->
 </div>
 </section>
 
 <section class="mn-sec mn-sec-alt" id="mn-book">
 <div class="wrap">
-<p class="mn-kicker">02 / Подарок · «Меню от Инны»</p>
+<p class="mn-kicker">01 / Книга рецептов · 2016–2026</p>
 <h2>Вкусные рецепты. <span class="mn-gold">Для любой цели.</span></h2>
 <p class="lead">Авторская книга питания Инны Синделеевой. Десять лет опыта в одной книге рецептов, которые можно адаптировать под ваш рацион.</p>
 <div class="mn-book-gal reveal"><img src="assets/book-dish-1.jpg" width="960" height="1280" alt="Блюдо из книги рецептов VEROINNA" loading="lazy" decoding="async"/><img src="assets/book-dish-2.jpg" width="960" height="1280" alt="Блюдо из книги рецептов VEROINNA" loading="lazy" decoding="async"/><img src="assets/book-dish-3.jpg" width="960" height="1280" alt="Блюдо из книги рецептов VEROINNA" loading="lazy" decoding="async"/><img src="assets/book-dish-4.jpg" width="960" height="1280" alt="Блюдо из книги рецептов VEROINNA" loading="lazy" decoding="async"/></div>
@@ -2594,15 +2551,15 @@ html.lang-wait body{visibility:hidden}
 <li>Электронный PDF для телефона и планшета</li>
 </ul>
 <div class="mn-buyrow">
-<div class="mn-buyrow-info"><span class="mn-buyrow-name"><span>Новогоднее меню + подарок</span><span class="mn-buyrow-gift">Два авторских сборника</span></span><span class="mn-buyrow-price">3 300 ₸<span class="mn-rub" data-kzt="3300"></span></span><del>11 000 ₸<span class="mn-rub" data-kzt="11000"></span></del></div>
-<div class="mn-actions"><a class="mn-btn mn-wa" data-direct="1" data-item="ny" href="https://wa.me/77473649227" rel="noopener" target="_blank">Купить в WhatsApp</a><a class="mn-btn mn-tg" data-item="ny" href="https://t.me/Veroinna" rel="noopener" target="_blank">Купить в Telegram</a></div>
+<div class="mn-buyrow-info"><span class="mn-buyrow-name"><span>«Меню от Инны»</span><span class="mn-buyrow-gift">234 страницы</span></span><span class="mn-buyrow-price"><span class="bk-promo">3 300 ₸<span class="mn-rub" data-kzt="3300"></span></span><span class="bk-base">11 000 ₸<span class="mn-rub" data-kzt="11000"></span></span></span><del class="bk-promo">11 000 ₸<span class="mn-rub" data-kzt="11000"></span></del><span class="mn-badge bk-promo bk-row-badge">−70%</span></div>
+<div class="mn-actions"><a class="mn-btn mn-wa" data-direct="1" data-item="book" href="https://wa.me/77473649227" rel="noopener" target="_blank">Купить в WhatsApp</a><a class="mn-btn mn-tg" data-item="book" href="https://t.me/Veroinna" rel="noopener" target="_blank">Купить в Telegram</a></div>
 </div>
 </div>
 </section>
 
 <section class="mn-sec">
 <div class="wrap mn-faq-wrap">
-<p class="mn-kicker">03 / Вопросы</p>
+<p class="mn-kicker">02 / Вопросы</p>
 <h2>Перед покупкой</h2>
 <div class="mn-faq">
 <details><summary>Подойдёт ли книга новичкам?</summary><p>Да. В книге указаны ингредиенты и способы приготовления.</p></details>
@@ -2616,12 +2573,12 @@ html.lang-wait body{visibility:hidden}
 
 <section class="mn-sec mn-final">
 <div class="wrap">
-<p class="mn-kicker">Новогоднее предложение</p>
+<p class="mn-kicker"><span class="bk-promo">До 14 января</span><span class="bk-base">Книга рецептов</span></p>
 <h2>Ваш сборник рецептов на каждый день</h2>
 <p class="lead">Перестаньте каждый день думать, что приготовить. Откройте для себя новые идеи питания.</p>
 <div class="mn-buyrow">
-<div class="mn-buyrow-info"><span class="mn-buyrow-name"><span>Новогоднее меню · −70%</span><span class="mn-buyrow-gift">+ «Меню от Инны» в подарок</span></span><span class="mn-buyrow-price">3 300 ₸<span class="mn-rub" data-kzt="3300"></span></span><del>11 000 ₸<span class="mn-rub" data-kzt="11000"></span></del></div>
-<div class="mn-actions"><a class="mn-btn mn-wa" data-direct="1" data-item="ny" href="https://wa.me/77473649227" rel="noopener" target="_blank">Купить в WhatsApp</a><a class="mn-btn mn-tg" data-item="ny" href="https://t.me/Veroinna" rel="noopener" target="_blank">Купить в Telegram</a></div>
+<div class="mn-buyrow-info"><span class="mn-buyrow-name"><span>«Меню от Инны»</span><span class="mn-buyrow-gift">234 страницы</span></span><span class="mn-buyrow-price"><span class="bk-promo">3 300 ₸<span class="mn-rub" data-kzt="3300"></span></span><span class="bk-base">11 000 ₸<span class="mn-rub" data-kzt="11000"></span></span></span><del class="bk-promo">11 000 ₸<span class="mn-rub" data-kzt="11000"></span></del><span class="mn-badge bk-promo bk-row-badge">−70%</span></div>
+<div class="mn-actions"><a class="mn-btn mn-wa" data-direct="1" data-item="book" href="https://wa.me/77473649227" rel="noopener" target="_blank">Купить в WhatsApp</a><a class="mn-btn mn-tg" data-item="book" href="https://t.me/Veroinna" rel="noopener" target="_blank">Купить в Telegram</a></div>
 </div>
 <p class="mn-disclaimer">Результаты зависят от индивидуального рациона, тренировок и других факторов.</p>
 </div>
@@ -3136,7 +3093,7 @@ options();new MutationObserver(refreshLang).observe(document.documentElement,{at
 })();
 
 </script>
-<script id="promo-on">window.PROMO_ON=new Date()<new Date("2027-01-01T00:00:00");if(!window.PROMO_ON)document.documentElement.classList.add("promo-over");</script><script id="tp-buy-script">
+<script id="promo-on">window.PROMO_ON=new Date()<new Date("2027-01-01T00:00:00");if(!window.PROMO_ON)document.documentElement.classList.add("promo-over");/* скидка на книгу: последний день 14 января 2027 */window.BOOK_PROMO=new Date()<new Date("2027-01-15T00:00:00");if(!window.BOOK_PROMO)document.documentElement.classList.add("book-promo-over");</script><script id="tp-buy-script">
 (function(){
 function sync(){
  var en=window.__lang==='en',kk=window.__lang==='kk';
@@ -3165,23 +3122,10 @@ new MutationObserver(sync).observe(document.documentElement,{attributes:true,att
 sync();
 })();
 </script>
-<script id="ny-snow-js">(function(){
-if(!window.IntersectionObserver||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
-document.querySelectorAll("canvas.ny-snow").forEach(function(c){
-var x=c.getContext("2d"),f=[],w=0,h=0,on=false,last=0;
-function size(){var r=c.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);if(!r.width||(Math.abs(r.width-w)<1&&Math.abs(r.height-h)<1))return;
-w=r.width;h=r.height;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);
-var n=Math.min(90,Math.round(w*h/6500));f=[];for(var i=0;i<n;i++){var z=Math.random();f.push({x:Math.random()*w,y:Math.random()*h,r:.7+z*1.9,v:14+z*26,p:Math.random()*6.3,a:.3+z*.5});}}
-function draw(t){if(!on)return;var dt=Math.min(.05,(t-last)/1000||0);last=t;x.clearRect(0,0,w,h);x.fillStyle="#fff8ea";
-for(var i=0;i<f.length;i++){var o=f[i];o.y+=o.v*dt;if(o.y>h+4){o.y=-4;o.x=Math.random()*w;}
-x.globalAlpha=o.a;x.beginPath();x.arc(o.x+Math.sin(t/1700+o.p)*9,o.y,o.r,0,6.29);x.fill();}requestAnimationFrame(draw);}
-new IntersectionObserver(function(e){var v=e[e.length-1].isIntersecting;if(v&&!on){size();on=true;last=performance.now();requestAnimationFrame(draw);}else if(!v)on=false;}).observe(c);
-if(window.ResizeObserver)new ResizeObserver(size).observe(c);
-});})();</script>
 <script id="mn-js">(function(){var root=document.getElementById("menu");if(!root)return;
 var R=function(k){return window.RUB_PRICES&&window.RUB_PRICES[k]?window.rubFmt(window.RUB_PRICES[k]):"";};
 root.querySelectorAll(".mn-rub[data-kzt]").forEach(function(e){var r=R(+e.getAttribute("data-kzt"));e.textContent=r?" / "+r:"";});
-var items={ny:{kzt:3300,ru:"«Новогоднее меню» (50 рецептов) с подарком «Меню от Инны»",en:"the “New Year Menu” (50 recipes) with the free “Inna's Menu” gift",kk:"«Жаңажылдық мәзір» жинағын (50 рецепт, «Иннаның мәзірі» сыйлыққа)",kz:"3 300 ₸",kzEn:"3,300 ₸"}};
+var P=window.BOOK_PROMO!==false,items={book:{kzt:P?3300:11000,ru:"сборник рецептов «Меню от Инны» (234 страницы)"+(P?" со скидкой 70%":""),en:"the “Inna's Menu” recipe collection (234 pages)"+(P?" with the 70% discount":""),kk:"«Иннаның мәзірі» рецепттер жинағын (234 бет)"+(P?" 70% жеңілдікпен":""),kz:P?"3 300 ₸":"11 000 ₸",kzEn:P?"3,300 ₸":"11,000 ₸"}};
 function msg(k){var it=items[k],r=R(it.kzt),en=window.__lang==="en";if(window.__lang==="kk")return "Сәлеметсіз бе, Инна! "+it.kk+" "+it.kz.replace("₸","теңгеге")+(r?" ("+r+")":"")+" сатып алғым келеді.";return en?"Hello Inna! I would like to buy "+it.en+" for "+it.kzEn+(r?" ("+r+")":"")+".":"Здравствуйте, Инна! Хочу купить "+it.ru+" за "+it.kz+(r?" ("+r+")":"")+".";}
 function link(a){var k=a.getAttribute("data-item");if(!items[k])return;var t=encodeURIComponent(msg(k));a.href=a.classList.contains("mn-wa")?"https://wa.me/77473649227?text="+t:"https://t.me/Veroinna?text="+t;}
 root.querySelectorAll(".mn-actions a[data-item]").forEach(function(a){link(a);a.addEventListener("click",function(){link(a);});});

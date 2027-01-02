@@ -50,9 +50,9 @@ exports.PAGES = {
   },
   menu: {
     part: 'menu', path: '/menu/', name: 'Книга рецептов', cover: '/assets/og-menu.jpg', coverAlt: 'Сборники рецептов Инны Синделеевой',
-    ru: { t: 'Книга рецептов Инны Синделеевой: «Новогоднее меню» с КБЖУ в PDF', d: 'Сборники рецептов для правильного питания: «Новогоднее меню» — 50 пошаговых рецептов — и «Меню от Инны» — 234 страницы. Граммовки, КБЖУ, PDF для телефона.' },
-    en: { t: 'Recipe books by Inna Sindeleeva: New Year Menu with macros, PDF', d: 'Healthy recipe collections: “New Year Menu” with 50 step-by-step recipes and “Inna\'s Menu” with 234 pages. Exact weights, calories and macros, PDF for your phone.' },
-    kk: { t: 'Инна Синделееваның рецепттер кітабы: «Жаңажылдық мәзір», КБЖУ, PDF', d: 'Дұрыс тамақтануға арналған рецепттер: «Жаңажылдық мәзір» — қадам-қадаммен жазылған 50 рецепт және «Иннаның мәзірі» — 234 бет. Граммы мен КБЖУ көрсетілген, телефонға арналған PDF.' },
-    book: [{ name: 'Новогоднее меню', description: '50 пошаговых рецептов с граммовками и КБЖУ на 100 г.' }, { name: 'Меню от Инны', numberOfPages: 234, image: 'https://veroinna.com/assets/menu-inna-cover.jpg' }],
+    ru: { t: 'Книга рецептов Инны Синделеевой «Меню от Инны» с КБЖУ в PDF', d: '«Меню от Инны» — 234 страницы рецептов для правильного питания и личные рекомендации Инны Синделеевой. Граммовки, КБЖУ, PDF для телефона.' },
+    en: { t: 'Recipe book “Inna\'s Menu” by Inna Sindeleeva with macros, PDF', d: '“Inna\'s Menu”: 234 pages of healthy recipes and personal nutrition advice from Inna Sindeleeva. Exact weights, calories and macros, PDF for your phone.' },
+    kk: { t: 'Инна Синделееваның рецепттер кітабы «Иннаның мәзірі», КБЖУ, PDF', d: '«Иннаның мәзірі» — дұрыс тамақтануға арналған 234 бет рецепт және Инна Синделееваның жеке кеңестері. Граммы мен КБЖУ көрсетілген, телефонға арналған PDF.' },
+    book: [{ name: 'Меню от Инны', numberOfPages: 234, image: 'https://veroinna.com/assets/menu-inna-cover.jpg' }],
   },
 };
